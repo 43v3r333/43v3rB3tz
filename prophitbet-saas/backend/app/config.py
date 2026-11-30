@@ -79,6 +79,16 @@ class Settings(BaseSettings):
     DISK_CHECK_PATH: str = "/"
 
     @model_validator(mode="after")
+    def pin_sync_driver(self):
+        """SQLAlchemy 2.1 made psycopg (v3) the default for "postgresql://", but the
+        image ships psycopg2. Name the driver explicitly so sync engines keep working."""
+        for prefix in ("postgresql://", "postgres://"):
+            if self.DATABASE_URL_SYNC.startswith(prefix):
+                self.DATABASE_URL_SYNC = "postgresql+psycopg2://" + self.DATABASE_URL_SYNC[len(prefix):]
+                break
+        return self
+
+    @model_validator(mode="after")
     def validate_deployment_secrets(self):
         """Reject public deployments that still use repository development secrets."""
         if self.ENVIRONMENT.lower() not in {"development", "dev", "test"}:

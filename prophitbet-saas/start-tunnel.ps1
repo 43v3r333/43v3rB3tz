@@ -128,16 +128,21 @@ while ($true) {
     }
   }
 
+  $published = $false
   if ($url) {
     Write-Log "Tunnel address: $url"
     if (Wait-Url "$url/health" 120) {
-      try { Update-Vercel $url } catch { Write-Log "ERROR updating Vercel: $($_.Exception.Message)" }
-    } else { Write-Log "Tunnel not reachable yet; Vercel left unchanged" }
+      try { Update-Vercel $url; $published = $true } catch { Write-Log "ERROR updating Vercel: $($_.Exception.Message)" }
+    } else { Write-Log "Tunnel not reachable yet; will publish it to Vercel as soon as it answers" }
   } else { Write-Log "No tunnel address found; restarting cloudflared" }
 
   while (-not $proc.HasExited) {
     Start-Sleep -Seconds 30
     if ($url -and -not (Wait-Url "$url/health" 90)) { Write-Log "Tunnel stopped answering: restarting"; Send-Heartbeat $url $false; try { $proc.Kill() } catch { }; break }
+    # A tunnel that only became reachable later (e.g. backend was rebuilding) must still reach Vercel.
+    if ($url -and -not $published) {
+      try { Update-Vercel $url; $published = $true } catch { Write-Log "ERROR updating Vercel (will retry): $($_.Exception.Message)" }
+    }
     Send-Heartbeat $url $true
   }
   Write-Log "cloudflared exited; restarting in 10 s"
