@@ -78,7 +78,7 @@ services:
       - .env
     environment:
       DATABASE_URL: postgresql+asyncpg://prophitbet:prophitbet@postgres:5432/prophitbet
-      DATABASE_URL_SYNC: postgresql://prophitbet:prophitbet@postgres:5432/prophitbet
+      DATABASE_URL_SYNC: postgresql+psycopg2://prophitbet:prophitbet@postgres:5432/prophitbet
       REDIS_URL: redis://redis:6379/0
       S3_ENDPOINT: http://minio:9000
       ML_CORE_PATH: /app/src
@@ -109,7 +109,7 @@ services:
       - .env
     environment:
       DATABASE_URL: postgresql+asyncpg://prophitbet:prophitbet@postgres:5432/prophitbet
-      DATABASE_URL_SYNC: postgresql://prophitbet:prophitbet@postgres:5432/prophitbet
+      DATABASE_URL_SYNC: postgresql+psycopg2://prophitbet:prophitbet@postgres:5432/prophitbet
       REDIS_URL: redis://redis:6379/0
       S3_ENDPOINT: http://minio:9000
       ML_CORE_PATH: /app/src
@@ -149,7 +149,7 @@ services:
       - .env
     environment:
       DATABASE_URL: postgresql+asyncpg://prophitbet:prophitbet@postgres:5432/prophitbet
-      DATABASE_URL_SYNC: postgresql://prophitbet:prophitbet@postgres:5432/prophitbet
+      DATABASE_URL_SYNC: postgresql+psycopg2://prophitbet:prophitbet@postgres:5432/prophitbet
       REDIS_URL: redis://redis:6379/0
       S3_ENDPOINT: http://minio:9000
       ML_CORE_PATH: /app/src
