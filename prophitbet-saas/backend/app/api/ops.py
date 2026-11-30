@@ -55,7 +55,9 @@ async def ops_status(db: AsyncSession = Depends(get_db)):
     acc_30d = await _scalar(db, "SELECT ROUND(100.0 * AVG(CASE WHEN is_correct THEN 1 ELSE 0 END), 1) FROM predictions "
                                 "WHERE is_correct IS NOT NULL AND result_verified_at > now() - interval '30 days'")
     upcoming = await _scalar(db, "SELECT COUNT(*) FROM fixtures WHERE is_current AND match_date > now()")
-    unpredicted = await _scalar(db, "SELECT COUNT(*) FROM fixtures WHERE is_current AND match_date > now() AND NOT predicted")
+    # The prediction job only covers the next 7 days (and leagues with a house model), so count that window.
+    unpredicted = await _scalar(db, "SELECT COUNT(*) FROM fixtures WHERE is_current AND match_date > now() "
+                                    "AND match_date <= now() + interval '7 days' AND NOT predicted")
     last_fetch = await _scalar(db, "SELECT MAX(fetched_at) FROM fixtures")
     last_pred = await _scalar(db, "SELECT MAX(created_at) FROM predictions")
 
@@ -67,7 +69,7 @@ async def ops_status(db: AsyncSession = Depends(get_db)):
         {"key": "predictions_7d", "label": "Predictions (7 days)", "value": pred_7d, "unit": ""},
         {"key": "accuracy_30d", "label": "Accuracy (30 days)", "value": float(acc_30d) if acc_30d is not None else None, "unit": "%"},
         {"key": "fixtures_upcoming", "label": "Upcoming fixtures", "value": upcoming, "unit": ""},
-        {"key": "fixtures_unpredicted", "label": "Fixtures without prediction", "value": unpredicted, "unit": ""},
+        {"key": "fixtures_unpredicted", "label": "Next 7 days without prediction", "value": unpredicted, "unit": ""},
         {"key": "fixtures_age_h", "label": "Fixture data age", "value": hours(last_fetch), "unit": "h"},
         {"key": "predictions_age_h", "label": "Last prediction", "value": hours(last_pred), "unit": "h ago"},
     ]
@@ -75,7 +77,7 @@ async def ops_status(db: AsyncSession = Depends(get_db)):
     if hours(last_fetch) is None or hours(last_fetch) > 24:
         alerts.append({"level": "warning", "message": "Fixture data is older than 24 h — run Scrape Fixtures"})
     if unpredicted:
-        alerts.append({"level": "info", "message": f"{unpredicted} upcoming fixture(s) have no prediction — run Generate Predictions"})
+        alerts.append({"level": "info", "message": f"{unpredicted} fixture(s) in the next 7 days have no prediction — run Generate Predictions"})
     if acc_30d is not None and float(acc_30d) < 45:
         alerts.append({"level": "warning", "message": f"30-day accuracy is {acc_30d}% — check for model drift"})
     return {"kpis": kpis, "alerts": alerts}
