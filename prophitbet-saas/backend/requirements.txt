@@ -2,7 +2,7 @@
 # Raise a bound deliberately, rebuild, and run the tests.
 
 # FastAPI + server
-fastapi>=0.115.0,<1.0
+fastapi>=0.115.0,<0.137
 uvicorn[standard]>=0.32.0,<1.0
 python-multipart>=0.0.18,<1.0
 prometheus-fastapi-instrumentator>=7.0.0,<8
